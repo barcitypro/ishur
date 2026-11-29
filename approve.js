@@ -19,7 +19,7 @@ if (window.top !== window.self) { document.documentElement.hidden = true; throw 
   function fmtDate(iso) { return iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : ""; }
   function fmtDT(iso) { if (!iso) return ""; var d = new Date(iso); return d.toLocaleDateString("he-IL") + " בשעה " + d.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" }); }
   function show(id) { ["aLoading", "aMsg", "aMain"].forEach(function (s) { $(s).hidden = s !== id; }); }
-  function message(title, text) { $("aMsgTitle").textContent = title; $("aMsgText").textContent = text || ""; show("aMsg"); }
+  function message(title, text, ok) { $("aMsgTitle").textContent = title; $("aMsgText").textContent = text || ""; $("aMsg").className = ok ? "ok" : ""; show("aMsg"); }
   function err(text) { var e = $("aErr"); e.textContent = text || ""; e.hidden = !text; }
 
   var STATES = {
@@ -28,7 +28,7 @@ if (window.top !== window.self) { document.documentElement.hidden = true; throw 
     revoked: ["הקישור בוטל", "ייתכן שנשלח אליכם קישור חדש יותר. אם לא, פנו למחלקת הבדק."],
     signed_elsewhere: ["התיקונים כבר אושרו", "הקריאה הזאת כבר נחתמה. אין צורך בפעולה נוספת."]
   };
-  function signedMsg(name, at) { message("התיקונים כבר אושרו", "נחתם על ידי " + (name || "הלקוח") + (at ? " בתאריך " + fmtDT(at) : "") + ". אין צורך בפעולה נוספת."); }
+  function signedMsg(name, at) { message("התיקונים כבר אושרו", "נחתם על ידי " + (name || "הלקוח") + (at ? " בתאריך " + fmtDT(at) : "") + ". אין צורך בפעולה נוספת.", true); }
 
   function call(body) {
     return fetch(FN_URL, { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + KEY }, body: JSON.stringify(body) })
@@ -114,7 +114,7 @@ if (window.top !== window.self) { document.documentElement.hidden = true; throw 
     if (!$("aAgree").checked) return err("כדי לאשר צריך לסמן את תיבת האישור.");
     err(""); $("aSend").disabled = true; $("aSend").textContent = "שולח…";
     var what = [signedItems.length ? (signedItems.length === 1 ? "חתימה על תיקון אחד" : "חתימות על " + signedItems.length + " תיקונים") : "", general ? "חתימה כללית" : ""].filter(Boolean).join(" ו");
-    var done = function (n, at) { message("תודה, האישור התקבל", "התקבלה " + what + ". נחתם על ידי " + n + " בתאריך " + fmtDT(at) + ". אפשר לסגור את הדף."); };
+    var done = function (n, at) { message("תודה, האישור התקבל", "התקבלה " + what + ". נחתם על ידי " + n + " בתאריך " + fmtDT(at) + ". אפשר לסגור את הדף.", true); };
     if (demo) return done(name, new Date().toISOString());
     call({ action: "sign", token: token, name: name, signature: general ? mainPad.data() : "", items: signedItems.map(function (p) { return { id: p.id, signature: p.pad.data() }; }) }).then(function (r) {
       if (r.ok) return done(r.body.signed_name || name, r.body.signed_at);

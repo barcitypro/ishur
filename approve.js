@@ -57,6 +57,7 @@ if (window.top !== window.self) { document.documentElement.hidden = true; throw 
     return { reset: reset, isDirty: function () { return dirty; }, data: function () { return canvas.toDataURL("image/png"); } };
   }
   var mainPad = makePad($("aPad")), itemPads = [];   // itemPads: one per repair that is still unsigned
+  var generalSigned = false;                          // the call already has a general signature: only repairs are left to sign
   $("aClear").addEventListener("click", mainPad.reset);
 
   // ---------- the call ----------
@@ -71,7 +72,11 @@ if (window.top !== window.self) { document.documentElement.hidden = true; throw 
     return h("div", { class: "photos" }, h("div", { class: "title", text: title }), thumbs);
   }
   function render(c, expires) {
-    $("aHello").textContent = (c.buyer ? "שלום " + c.buyer + ", " : "שלום, ") + "להלן התיקונים שבוצעו בדירה. אחרי המעבר עליהם אפשר לאשר ולחתום בתחתית הדף.";
+    generalSigned = !!c.general_signed;
+    $("aGen").hidden = generalSigned;
+    $("aHello").textContent = (c.buyer ? "שלום " + c.buyer + ", " : "שלום, ") + (generalSigned
+      ? "להלן התיקונים שבוצעו בדירה. חתמו ליד כל תיקון שבוצע ועדיין לא נחתם, ואשרו בתחתית הדף."
+      : "להלן התיקונים שבוצעו בדירה. אחרי המעבר עליהם אפשר לאשר ולחתום בתחתית הדף.");
     var g = $("aCall"); g.textContent = "";
     g.appendChild(kv("פרויקט", c.project)); g.appendChild(kv("בניין ודירה", c.apartment));
     g.appendChild(kv("שם הרוכש", c.buyer)); g.appendChild(kv("תאריך פתיחת הקריאה", fmtDate(c.opened_on)));
@@ -109,8 +114,8 @@ if (window.top !== window.self) { document.documentElement.hidden = true; throw 
     ev.preventDefault();
     var name = $("aName").value.trim();
     if (!name) return err("חסר שם מלא.");
-    var signedItems = itemPads.filter(function (p) { return p.pad.isDirty(); }), general = mainPad.isDirty();
-    if (!general && !signedItems.length) return err("חסרה חתימה. חתמו ליד התיקונים שבוצעו, או חתימה כללית בתחתית הדף.");
+    var signedItems = itemPads.filter(function (p) { return p.pad.isDirty(); }), general = !generalSigned && mainPad.isDirty();
+    if (!general && !signedItems.length) return err(generalSigned ? "חסרה חתימה. חתמו ליד התיקונים שבוצעו." : "חסרה חתימה. חתמו ליד התיקונים שבוצעו, או חתימה כללית בתחתית הדף.");
     if (!$("aAgree").checked) return err("כדי לאשר צריך לסמן את תיבת האישור.");
     err(""); $("aSend").disabled = true; $("aSend").textContent = "שולח…";
     var what = [signedItems.length ? (signedItems.length === 1 ? "חתימה על תיקון אחד" : "חתימות על " + signedItems.length + " תיקונים") : "", general ? "חתימה כללית" : ""].filter(Boolean).join(" ו");
